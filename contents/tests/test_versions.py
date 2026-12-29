@@ -1,6 +1,9 @@
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework import status
 
-from contents.models import Content
+from contents.models import Content, Subscription
+from contents.services import edit_content
 from contents.tests.samples import ContentTestCase, create_user
 
 
@@ -90,3 +93,26 @@ class VersionTests(ContentTestCase):
                 response = self.patch(title=f"Title by {user}")
 
                 self.assertEqual(response.status_code, expected_status)
+
+    def test_cost_of_edit_does_not_depend_on_watching_users(self):
+        def count_queries() -> int:
+            self.content.refresh_from_db()
+            with CaptureQueriesContext(connection) as queries:
+                edit_content(
+                    self.content.pk,
+                    self.author,
+                    title=f"Title {self.content.version}",
+                )
+            return len(queries)
+
+        for_nobody = count_queries()
+        Subscription.objects.bulk_create(
+            Subscription(
+                user=create_user(f"user{number}@example.com"),
+                content=self.content,
+                last_seen_version=1,
+            )
+            for number in range(20)
+        )
+
+        self.assertEqual(count_queries(), for_nobody)
