@@ -67,3 +67,31 @@ class Revision(models.Model):
 
     def __str__(self) -> str:
         return f"{self.title} (version {self.version})"
+
+
+class Subscription(models.Model):
+    """Who watches what, and which version they saw last."""
+
+    # The unique constraint below already starts with the user,
+    # so a separate index for this column would only slow down the writes
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="subscriptions",
+        db_index=False,
+    )
+    content = models.ForeignKey(
+        Content, on_delete=models.CASCADE, related_name="subscriptions"
+    )
+    last_seen_version = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("user", "content"), name="unique_subscription"
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"User {self.user_id} watches content {self.content_id}"

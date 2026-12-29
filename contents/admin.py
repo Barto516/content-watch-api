@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from contents.models import Content, Revision
+from contents.models import Content, Revision, Subscription
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):
@@ -32,3 +32,10 @@ class RevisionAdmin(ReadOnlyAdmin):
     list_display = ("title", "version", "edited_by", "created_at")
     list_select_related = ("edited_by",)
     search_fields = ("title",)
+
+
+@admin.register(Subscription)
+class SubscriptionAdmin(ReadOnlyAdmin):
+    list_display = ("user", "content", "last_seen_version", "created_at")
+    list_select_related = ("user", "content")
+    search_fields = ("user__email", "content__title")
